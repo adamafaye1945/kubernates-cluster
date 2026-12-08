@@ -1,0 +1,8 @@
+# Real secrets stay local; commit the *.example.yaml templates instead
+config/**/*-secret.yaml
+!config/**/*.yaml.example
+
+# Database backups
+backups/
+
+node_modules/

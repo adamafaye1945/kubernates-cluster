@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ride-db
+  namespace: data
+spec:
+  clusterIP: None              # ← headless: no single IP, per-pod DNS
+  selector:
+    app: ride-db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ride-db
+  namespace: data
+spec:
+  serviceName: ride-db              # ← ties the pods to the headless Service for DNS
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ride-db
+  template:
+    metadata:
+      labels:
+        app: ride-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17
+          envFrom:
+            - configMapRef:
+                name: database-config
+            - secretRef:
+                name: database-secret
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: init-script
+          configMap:
+            name: database-config
+            items:
+              - key: init.sql
+                path: init.sql
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

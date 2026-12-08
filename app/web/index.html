@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideBoard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { margin-bottom: 4px; }
+    .sub { color: #666; margin-top: 0; }
+    form { display: flex; gap: 8px; margin: 24px 0; }
+    input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+    button { padding: 8px 16px; border: 0; border-radius: 6px; background: #f5b400; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 10px 12px; border: 1px solid #eee; border-radius: 6px; margin-bottom: 8px; }
+    .meta { color: #888; font-size: 12px; }
+    #status { font-size: 13px; color: #666; }
+    .error { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <h1>🚕 RideBoard</h1>
+  <p class="sub">Post a ride and see it on the board.</p>
+
+  <form id="ride-form">
+    <input id="pickup" placeholder="Pickup (e.g. Penn Station)" required />
+    <input id="dropoff" placeholder="Dropoff (e.g. JFK)" required />
+    <button type="submit">Post ride</button>
+  </form>
+
+  <p id="status">Loading...</p>
+  <ul id="rides"></ul>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const listEl = document.getElementById("rides");
+
+    async function loadRides() {
+      try {
+        const res = await fetch("/api/rides");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+
+        statusEl.className = "";
+        statusEl.textContent = `${data.rides.length} ride(s), served by api pod: ${data.servedBy}`;
+        listEl.innerHTML = "";
+        data.rides.forEach((r) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<strong></strong><div class="meta"></div>`;
+          li.querySelector("strong").textContent = `${r.pickup} → ${r.dropoff}`;
+          li.querySelector(".meta").textContent = `#${r.id} · ${new Date(r.created_at).toLocaleString()}`;
+          listEl.appendChild(li);
+        });
+      } catch (err) {
+        statusEl.className = "error";
+        statusEl.textContent = `Could not load rides: ${err.message}`;
+      }
+    }
+
+    document.getElementById("ride-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pickup = document.getElementById("pickup").value.trim();
+      const dropoff = document.getElementById("dropoff").value.trim();
+      try {
+        const res = await fetch("/api/rides", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pickup, dropoff }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        e.target.reset();
+        loadRides();
+      } catch (err) {
+        statusEl.className = "error";
+        statusEl.textContent = `Could not post ride: ${err.message}`;
+      }
+    });
+
+    loadRides();
+  </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+apiVersion: v1
+data:
+  index.html: "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\"
+    />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"
+    />\n  <title>RideBoard</title>\n  <style>\n    body { font-family: system-ui,
+    sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222;
+    }\n    h1 { margin-bottom: 4px; }\n    .sub { color: #666; margin-top: 0; }\n
+    \   form { display: flex; gap: 8px; margin: 24px 0; }\n    input { flex: 1; padding:
+    8px; border: 1px solid #ccc; border-radius: 6px; }\n    button { padding: 8px
+    16px; border: 0; border-radius: 6px; background: #f5b400; font-weight: 600; cursor:
+    pointer; }\n    ul { list-style: none; padding: 0; }\n    li { padding: 10px 12px;
+    border: 1px solid #eee; border-radius: 6px; margin-bottom: 8px; }\n    .meta {
+    color: #888; font-size: 12px; }\n    #status { font-size: 13px; color: #666; }\n
+    \   .error { color: #c0392b; }\n  </style>\n</head>\n<body>\n  <h1>\U0001F695
+    RideBoard</h1>\n  <p class=\"sub\">Post a ride and see it on the board.</p>\n\n
+    \ <form id=\"ride-form\">\n    <input id=\"pickup\" placeholder=\"Pickup (e.g.
+    Penn Station)\" required />\n    <input id=\"dropoff\" placeholder=\"Dropoff (e.g.
+    JFK)\" required />\n    <button type=\"submit\">Post ride</button>\n  </form>\n\n
+    \ <p id=\"status\">Loading...</p>\n  <ul id=\"rides\"></ul>\n\n  <script>\n    const
+    statusEl = document.getElementById(\"status\");\n    const listEl = document.getElementById(\"rides\");\n\n
+    \   async function loadRides() {\n      try {\n        const res = await fetch(\"/api/rides\");\n
+    \       const data = await res.json();\n        if (!res.ok) throw new Error(data.error
+    || res.statusText);\n\n        statusEl.className = \"\";\n        statusEl.textContent
+    = `${data.rides.length} ride(s), served by api pod: ${data.servedBy}`;\n        listEl.innerHTML
+    = \"\";\n        data.rides.forEach((r) => {\n          const li = document.createElement(\"li\");\n
+    \         li.innerHTML = `<strong></strong><div class=\"meta\"></div>`;\n          li.querySelector(\"strong\").textContent
+    = `${r.pickup} → ${r.dropoff}`;\n          li.querySelector(\".meta\").textContent
+    = `#${r.id} · ${new Date(r.created_at).toLocaleString()}`;\n          listEl.appendChild(li);\n
+    \       });\n      } catch (err) {\n        statusEl.className = \"error\";\n
+    \       statusEl.textContent = `Could not load rides: ${err.message}`;\n      }\n
+    \   }\n\n    document.getElementById(\"ride-form\").addEventListener(\"submit\",
+    async (e) => {\n      e.preventDefault();\n      const pickup = document.getElementById(\"pickup\").value.trim();\n
+    \     const dropoff = document.getElementById(\"dropoff\").value.trim();\n      try
+    {\n        const res = await fetch(\"/api/rides\", {\n          method: \"POST\",\n
+    \         headers: { \"Content-Type\": \"application/json\" },\n          body:
+    JSON.stringify({ pickup, dropoff }),\n        });\n        const data = await
+    res.json();\n        if (!res.ok) throw new Error(data.error || res.statusText);\n
+    \       e.target.reset();\n        loadRides();\n      } catch (err) {\n        statusEl.className
+    = \"error\";\n        statusEl.textContent = `Could not post ride: ${err.message}`;\n
+    \     }\n    });\n\n    loadRides();\n  </script>\n</body>\n</html>"
+kind: ConfigMap
+metadata:
+  name: web-html
+  namespace: rides
